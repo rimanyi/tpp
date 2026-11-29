@@ -25,8 +25,18 @@ Grothendieck polynomials $G_\lambda$ (see the [Conventions](conventions.md#k-the
 
 * the **push-forward version**: the class of the structure sheaf of a resolution, pushed forward;
 * the **MS<sub>0</sub> version**: the motivic Chern class at $y=0$, which is the coefficient of $z^0$ of the
-  [motivic Segre Thom polynomial](motivic.md) of the closure. It is listed separately where it differs from the
-  push-forward version.
+  [motivic Segre Thom polynomial](motivic.md) of the closure.
+
+The two versions agree when the closure has mild singularities, and differ in general. Every push-forward entry says
+which of three cases holds:
+
+| The MS<sub>0</sub> version … | What the portal shows |
+|---|---|
+| is equal to the push-forward version | "equal", with the reason (proved, or verified numerically) |
+| differs from it | the MS<sub>0</sub> version as a second expansion, if it has been computed; otherwise "differs, not recorded" |
+| is not determined | "not determined": it is not known whether the two are equal |
+
+So where no MS<sub>0</sub> version is shown, it must not be assumed to be equal to the push-forward version.
 
 The class of the structure sheaf of the closure itself is not recorded.
 

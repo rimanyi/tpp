@@ -5,6 +5,7 @@
 # codimension: 10
 # locus: closure
 # version: push-forward (the class of the structure sheaf of a resolution of the closure, pushed forward)
+# ms0-version: differs from this push-forward version; it is not recorded (details in the paper in preparation)
 # terms: 240
 # degrees: 10..22
 # variables: gr[[lambda]] = double stable Grothendieck polynomial G_lambda, in the convention of Rimanyi-Szenes (see the Conventions page); gr[[]] = 1
@@ -12,7 +13,7 @@
 # expansion-status: VER (computed and verified numerically) -- compared with the formula at random points
 # completeness: finite expansion; every nonzero coefficient is listed, among all partitions with lambda_7 <= 7 (no term outside this range is expected)
 # source: L. M. Fehér, R. Rimányi: K theory Thom polynomials, in preparation, 2026
-# dataset: data set of 2026-11-25, table KTp/III24/l1
+# dataset: data set of 2026-11-25, version 1.2 of 2026-11-28, table KTp/III24/l1
 # convention: TPP 2026-K
 # Read into Maple with:  read "ktp_l1.txt":
 KTp_III24_l1_grothendieck :=

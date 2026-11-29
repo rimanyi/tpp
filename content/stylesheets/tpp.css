@@ -111,6 +111,8 @@
 .md-typeset table.tpp-orders th { text-align: left; white-space: nowrap; font-weight: 400; }
 .md-typeset table.tpp-orders td { text-align: right; }
 .md-typeset table.tpp-grid th.tpp-sub { text-align: left; font-weight: 400; font-style: italic; }
+.md-typeset table.tpp-kgrid td { white-space: nowrap; }
+.md-typeset table.tpp-kgrid th, .md-typeset table.tpp-kgrid td { padding-left: .2rem; padding-right: .2rem; }
 .md-typeset table.tpp-plain td .tpp-st { margin-bottom: .1rem; }
 .md-typeset .tpp-sts { display: inline-flex; flex-wrap: wrap; gap: .2rem .25rem; align-items: baseline; }
 .md-typeset .tpp-sts .tpp-st { margin: 0; }

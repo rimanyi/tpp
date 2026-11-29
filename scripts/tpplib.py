@@ -34,9 +34,9 @@ import os
 import re
 
 HEADER_ORDER = ['title', 'entity', 'kind', 'l', 'codimension', 'locus', 'computed-up-to-degree', 'computed-up-to-z-order', 'partial',
-                'version', 'ms0-version', 'same-closure-as', 'terms', 'degrees', 'nonzero-per-z-order', 'top-degree-per-z-order',
+                'version', 'ms0-version', 'same-closure-as', 'closure', 'terms', 'degrees', 'nonzero-per-z-order', 'top-degree-per-z-order',
                 'local-algebra', 'tp-degree', 'format', 'variables', 'formula-status', 'expansion-status', 'completeness',
-                'source', 'old-portal', 'dataset', 'remark', 'note', 'convention', 'retrieved-from']
+                'source', 'old-portal', 'dataset', 'caution', 'remark', 'note', 'convention', 'retrieved-from']
 
 # ------------------------------------------------------------------ data files
 

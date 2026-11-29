@@ -86,7 +86,7 @@ singularities. Which of the two a class refers to depends on the kind of class.
 | Thom polynomial | the closure (it is the fundamental class of $\overline\eta$) |
 | K-theoretic Thom polynomial, both versions | the closure |
 | SSM-Thom polynomial | either; **the portal holds the class of the singularity locus $\eta$ itself** |
-| Motivic Segre Thom polynomial | either; **so far the portal holds the class of the closure $\overline\eta$** |
+| Motivic Segre Thom polynomial | either; **the portal holds the class of the closure $\overline\eta$, and for the Thom–Boardman classes $\Sigma^{20}$, $\Sigma^{21}$, $\Sigma^{22}$ the class of the stratum itself**. Every entry is labelled "closure" or "stratum itself" |
 
 The two variants carry the same information once the whole hierarchy is known: the class of the closure is the sum of
 the classes of all singularities contained in it. For example, for $l=0$,

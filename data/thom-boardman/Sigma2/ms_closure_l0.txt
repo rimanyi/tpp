@@ -13,7 +13,7 @@
 # expansion-status: VER (computed and verified numerically) -- compared with the formula at random points
 # completeness: complete through z^7: every partition with a nonzero coefficient of z^k, k <= 7, is listed, among all partitions with l-Durfee size d_l(lambda) <= 7 (no bound on |lambda|); a missing term would need d_l(lambda) >= 8, i.e. |lambda| >= 64. Coefficients of z^k for k > 7 are NOT given (each c_lambda(z) is a polynomial of degree |lambda|).
 # source: L. M. Fehér, R. Rimányi: K theory Thom polynomials, in preparation, 2026
-# dataset: data set of 2026-11-25, table ms/Sigma2/l0
+# dataset: data set of 2026-11-25, version 1.2 of 2026-11-28, table ms/Sigma2/l0
 # convention: TPP 2026-K
 # Read into Maple with:  read "ms_closure_l0.txt":
 MS_Sigma2_l0_closure_grothendieck :=

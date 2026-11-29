@@ -5,7 +5,7 @@
 # codimension: 4
 # locus: closure
 # version: push-forward (the class of the structure sheaf of a resolution of the closure, pushed forward)
-# ms0-version: equal to this push-forward version (proved: determinantal varieties have rational singularities)
+# ms0-version: equal to this push-forward version (proved: the closure is a determinantal variety, which has rational singularities)
 # same-closure-as: I22 (at this l)
 # terms: 1
 # degrees: 4..4
@@ -14,7 +14,7 @@
 # expansion-status: THM (theorem) -- a single Grothendieck polynomial
 # completeness: finite expansion; every nonzero coefficient is listed (theorem)
 # source: classical (reference to be added)
-# dataset: data set of 2026-11-25, table KTp/Sigma2/l0
+# dataset: data set of 2026-11-25, version 1.2 of 2026-11-28, table KTp/Sigma2/l0
 # convention: TPP 2026-K
 # Read into Maple with:  read "ktp_l0.txt":
 KTp_Sigma2_l0_grothendieck := gr[[2,2]]:

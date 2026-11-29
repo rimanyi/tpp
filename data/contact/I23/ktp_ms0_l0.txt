@@ -12,7 +12,7 @@
 # expansion-status: VER (computed and verified numerically) -- compared with the formula at random points
 # completeness: finite expansion; every nonzero coefficient is listed
 # source: L. M. Fehér, R. Rimányi: K theory Thom polynomials, in preparation, 2026
-# dataset: data set of 2026-11-25, table mstp0/I23bar/l0
+# dataset: data set of 2026-11-25, version 1.2 of 2026-11-28, table mstp0/I23bar/l0
 # convention: TPP 2026-K
 # Read into Maple with:  read "ktp_ms0_l0.txt":
 KTpMS0_I23_l0_grothendieck :=

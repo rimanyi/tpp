@@ -14,7 +14,7 @@
 # expansion-status: VER (computed and verified numerically) -- compared with the formula at random points
 # completeness: PARTIAL: only the partitions with lambda_2 <= 1 (l-Durfee size <= 1); inside this block exact and complete through z^8. Nothing is claimed about the other coefficients, which are not zero in general.
 # source: L. M. Fehér, R. Rimányi: K theory Thom polynomials, in preparation, 2026
-# dataset: data set of 2026-11-25, table ms-block/A6bar/l0
+# dataset: data set of 2026-11-25, version 1.2 of 2026-11-28, table ms-block/A6bar/l0
 # convention: TPP 2026-K
 # Read into Maple with:  read "ms_closure_l0.txt":
 MS_A6_l0_closure_grothendieck :=

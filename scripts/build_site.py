@@ -28,7 +28,7 @@ import yaml
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from tpplib import (read_datafile, mono_tex, mono_plain, mono_html, multi_parts, multi_tex,  # noqa: E402
-                    multi_html, multi_slug, max_tdeg, g_tex, parse_g, ms_blocks, tb_tex, tb_html, tb_plain)
+                    multi_html, multi_slug, max_tdeg, g_tex, parse_g, ms_blocks, tb_tex, tb_html, tb_plain, tb_symbol)
 
 ROOT = os.path.dirname(HERE)
 DOCS = os.path.join(ROOT, 'docs')
@@ -192,6 +192,21 @@ def tb_parent(sym):
     return tid if tid in TBCAT else None
 
 
+def tb_own(sym):
+    """Id of the class with exactly this symbol if it has a page ('21' -> Sigma21)."""
+    tid = 'Sigma' + sym
+    return tid if tid in TBCAT else None
+
+
+def tb_sym_link(cur, sym):
+    return elink(cur, tb_own(sym)) if tb_own(sym) else tb_sym_html(sym)
+
+
+def tb_has_closure_data(tid):
+    """Does the page of this Thom-Boardman class hold classes of its closure?"""
+    return bool(cells(tid, 'ktp') or cells(tid, 'ktp_ms0') or [c for c in cells(tid, 'ms') if c.locus == 'closure'])
+
+
 def name_html(eid):
     if eid in TBCAT:
         return tb_html(eid)
@@ -345,8 +360,8 @@ def known_grid(cur, eid):
     return ('<div class="tpp-tablewrap"><table class="tpp-known">'
             f'<thead><tr><th>Object</th>{head}</tr></thead><tbody>' + ''.join(rows) + '</tbody></table></div>\n'
             '<p class="tpp-legend">✓ known · ≤ d computed up to cohomological degree d · ≤ z<sup>k</sup> computed up to that order of z, '
-            'in parentheses if only a block of partitions is given · = equal to the push-forward version · ? recorded as not known · '
-            '— nothing recorded (unknown, or not yet entered). '
+            'in parentheses if only a block of partitions is given · = equal to the push-forward version · ≠ known to differ from it, '
+            'not recorded · ? recorded as not known · — nothing recorded (unknown, not determined, or not yet entered). '
             'Generated from the data files.</p>')
 
 
@@ -447,8 +462,11 @@ def mono_page_text(mid):
         val = M(tb_sym_tex(sym)) + (' <span class="tpp-meta">(open in it)</span>' if open_in else '')
         if e.get('tb_symbol_old_list'):
             val += f' <span class="tpp-meta">(the old list has {M(tb_sym_tex(e["tb_symbol_old_list"]))}; to be revisited)</span>'
-        if tb_parent(sym):
-            val += f'<br><span class="tpp-meta">page of the class {elink(cur, tb_parent(sym))}</span>'
+        pages = [t for t in (tb_parent(sym), tb_own(sym), tb_own(e.get('tb_symbol_old_list') or '')) if t]
+        pages = [t for i, t in enumerate(pages) if t not in pages[:i]]
+        if pages:
+            val += (f'<br><span class="tpp-meta">page{"s" if len(pages) > 1 else ""} of the class{"es" if len(pages) > 1 else ""} '
+                    + ', '.join(elink(cur, t) for t in pages) + '</span>')
         facts.append(('Thom–Boardman symbol', val))
     if e.get('codim'):
         facts.append(('Codimension', M(e['codim'])))
@@ -542,7 +560,7 @@ def data_footer(cur, eid):
         folder = 'thom-boardman' if eid in TBCAT else 'contact'
         return ('<div class="tpp-footer"><p>There are no data files for this singularity yet. Adding one under '
                 f'<code>data/{folder}/{esc(eid)}/</code> (for example <code>tp_l0.txt</code>) makes it appear here and in the tables.</p></div>\n')
-    return ('<div class="tpp-footer"><p>This page is generated from the catalog and from ' + str(len(cs)) + ' data files:</p><ul class="tpp-cols tpp-files">'
+    return ('<div class="tpp-footer"><p>This page is generated from the catalog and from ' + str(len(cs)) + (' data files' if len(cs) != 1 else ' data file') + ':</p><ul class="tpp-cols tpp-files">'
             + ''.join(f'<li>{file_link(cur, c)}</li>' for c in cs) + '</ul></div>\n')
 
 
@@ -551,7 +569,9 @@ def data_footer(cur, eid):
 INLINE_BUDGET = 6000      # characters of an expansion shown on a page; the rest stays in the data file
 TAG_LABEL = {'THM': ('theorem', 'tpp-st-thm'), 'MODEL': ('resolution model', 'tpp-st-model'), 'UNCHECKED': ('not yet checked', 'tpp-st-arg'),
              'ARG': ('argued', 'tpp-st-arg'), 'VER': ('verified numerically', 'tpp-st-ver')}
-LOCUS_LABEL = {'closure': 'Closure', 'orbit': 'Orbit'}
+LOCUS_LABEL = {'closure': 'Closure', 'orbit': 'Orbit', 'stratum': 'Stratum itself'}
+LOCUS_TEXT = {'closure': 'the closure', 'orbit': 'the singularity locus itself', 'stratum': 'the stratum itself (not its closure)'}
+LOCI = ('closure', 'orbit', 'stratum')
 
 
 def split_status(v):
@@ -618,6 +638,12 @@ def g_block(cur, c, expr):
     return ''.join(out)
 
 
+def ms0_state(c):
+    """How the MS0 version relates to a push-forward entry: 'equal', 'differs', 'not determined', or None (nothing said)."""
+    v = (c.h.get('ms0-version', '') if c is not None else '').strip()
+    return next((k for k in ('equal', 'differs', 'not determined') if v.startswith(k)), None)
+
+
 def ktp_body(cur, eid, l):
     """Both versions of the K-theoretic Thom polynomial of eid at relative dimension l."""
     c = next((x for x in cells(eid, 'ktp') if x.l == l), None)
@@ -634,6 +660,7 @@ def ktp_body(cur, eid, l):
     else:
         out.append(f'<div class="tpp-math">{M(c.get("_tex") or "")}</div>')
     out.append('<div class="tpp-lbl">MS<sub>0</sub> version</div>')
+    rel = ms0_state(c)
     if m is not None:
         e = m.get('_grothendieck') or ''
         diff = ''
@@ -641,10 +668,18 @@ def ktp_body(cur, eid, l):
             a, b = parse_g(pf), parse_g(e)
             n = sum(1 for k in set(a) | set(b) if a.get(k, 0) != b.get(k, 0))
             diff = f'<p class="tpp-meta">Differs from the push-forward version in {n} coefficients. {status_badges(m)} {file_link(cur, m)}</p>'
+        if m.h.get('caution'):
+            diff += f'<p class="tpp-note tpp-warn">Caution: this table is {esc(m.h["caution"])}</p>'
         out.append(diff + g_block(cur, m, e) + status_block(m))
-    elif c is not None and c.h.get('ms0-version'):
+    elif rel == 'equal':
         eq = esc(c.h['ms0-version'])
         out.append(f'<p class="tpp-meta">{eq[:1].upper() + eq[1:]}.</p>')
+    elif rel == 'differs':
+        out.append('<p class="tpp-meta"><strong>Differs from the push-forward version</strong>, and is not recorded: the expansion above is '
+                   'not the MS<sub>0</sub> version. (Details in the paper in preparation.)</p>')
+    elif rel == 'not determined':
+        out.append('<p class="tpp-meta"><strong>Not determined.</strong> It is not known whether the MS<sub>0</sub> version is equal to the '
+                   'push-forward version above.</p>')
     else:
         out.append('<p class="tpp-meta">Not recorded.</p>')
     if c is not None:
@@ -663,7 +698,9 @@ def ktp_meta(c):
 
 KTP_INTRO = ('Two versions of the K-theoretic class of the closure are recorded: the **push-forward version** (the class of the structure '
              'sheaf of a resolution of the closure, pushed forward) and the **MS<sub>0</sub> version** (the $z^0$ coefficient of the '
-             'motivic Segre Thom polynomial of the closure). They agree when the closure has mild singularities. Both are written in '
+             'motivic Segre Thom polynomial of the closure). They agree when the closure has mild singularities, and differ in general; '
+             'every push-forward entry says whether the MS<sub>0</sub> version is equal to it, differs from it, or is not determined. '
+             'Where nothing is shown for the MS<sub>0</sub> version, it must not be assumed to be equal. Both are written in '
              'double stable Grothendieck polynomials $G_\\lambda$; the lowest-degree part, with $G_\\lambda$ replaced by $s_\\lambda$, '
              'is the Thom polynomial.')
 
@@ -688,8 +725,8 @@ def ktp_section(cur, eid):
                 val = M(g_tex(c.get('_grothendieck')))
             else:
                 val = M(c.get('_tex') or '')
-            eq = c.h.get('ms0-version', '')
-            ms0txt = f'<span title="{attr(eq)}">equal</span>' if eq.startswith('equal') else '<span class="tpp-no">—</span>'
+            eq, rel = c.h.get('ms0-version', ''), ms0_state(c)
+            ms0txt = f'<span title="{attr(eq)}">{rel}</span>' if rel else '<span class="tpp-no">—</span>'
             out.append(f'<tr id="ktp-l{l}"><td>{l}</td><td>{c.codim}</td><td>{val}</td><td>{ms0txt}</td><td>{status_badges(c)}</td>'
                        f'<td>{file_link(cur, c, "txt")}</td></tr>')
         out.append('</tbody></table></div>\n\n')
@@ -744,12 +781,12 @@ def ms_section(cur, eid):
     ms = cells(eid, 'ms')
     if not ms:
         return ''
-    loci = [k for k in ('closure', 'orbit') if any(c.locus == k for c in ms)]
-    have = ' and '.join({'closure': 'the closure', 'orbit': 'the singularity locus itself'}[k] for k in loci)
+    loci = [k for k in LOCI if any(c.locus == k for c in ms)]
+    have = ' and '.join(LOCUS_TEXT[k] for k in loci)
     out = ['## Motivic Segre Thom polynomials {#ms}\n\nThe motivic Segre Thom polynomial is the K-theoretic counterpart of the SSM-Thom '
            'polynomial: a series in $z$ with coefficients in the Grothendieck polynomials $G_\\lambda$, known up to the stated order of $z$. '
            'For the closure, its $z^0$ coefficient is the MS<sub>0</sub> version of the K-theoretic Thom polynomial. '
-           f'It exists for the singularity locus itself and for its closure; recorded here: {have} '
+           f'It exists for the {"stratum" if eid in TBCAT else "singularity locus"} itself and for its closure; recorded here: {have} '
            f'(see [Motivic Segre Thom polynomials]({rel_md(cur, "background/motivic.md")}) and '
            f'[Orbit and closure]({rel_md(cur, "background/conventions.md")}#orbit-and-closure)).\n\n']
     for locus in loci:
@@ -757,21 +794,41 @@ def ms_section(cur, eid):
             out.append(f'<details class="tpp-cell" id="ms-{locus}-l{c.l}"><summary><span class="tpp-cell-title">{LOCUS_LABEL[locus]}, l = {c.l}</span>'
                        f'<span class="tpp-meta">{ms_meta(c)}</span>{status_badges(c)}{file_link(cur, c)}</summary>{ms_body(cur, c)}</details>\n')
     out.append('\n')
+    if eid in TBCAT and 'closure' not in loci:
+        out.append(tb_where_closure(cur, eid))
     return ''.join(out)
+
+
+def tb_where_closure(cur, tid):
+    """On the page of a Thom-Boardman class that holds no class of its closure: where those classes are."""
+    e = TBCAT[tid]
+    if e.get('closure_is'):
+        other = e['closure_is']
+        return (f'<p class="tpp-note">The closure of {name_html(tid)} is the closure of {elink(cur, other)}. The classes of the closure '
+                f'(K-theoretic Thom polynomials, motivic Segre Thom polynomial of the closure) are on the page of {elink(cur, other)}.</p>\n\n')
+    sc = [x for x in e.get('same_closure', []) or []]
+    if sc:
+        where = ' and '.join(f'{elink(cur, x["id"])} ({esc(x.get("l", ""))})' for x in sc)
+        return (f'<p class="tpp-note">The classes of the closure of {name_html(tid)} (K-theoretic Thom polynomials, motivic Segre Thom '
+                f'polynomial of the closure) are on the pages of the contact singularities that are open and dense in it: {where}.</p>\n\n')
+    return f'<p class="tpp-note">No class of the closure of {name_html(tid)} is recorded.</p>\n\n'
 
 
 def k_marks(eid):
     """Marks for the grids: {'ktp': {l: html}, 'ms0': {...}, 'ms-closure': {...}, 'ms-orbit': {...}} and an anchor prefix."""
-    out = {'ktp': {}, 'ms0': {}, 'ms-closure': {}, 'ms-orbit': {}}
+    out = {'ktp': {}, 'ms0': {}, 'ms-closure': {}, 'ms-orbit': {}, 'ms-stratum': {}}
     for c in cells(eid, 'ktp'):
         if ktp_unknown(c):
             out['ktp'][c.l] = ('?', 'recorded as not known', f'#ktp-l{c.l}', 'tpp-no')
         else:
             out['ktp'][c.l] = ('✓', (f'{c.nterms} terms' if c.nterms else 'known'), f'#ktp-l{c.l}', '')
-        if c.h.get('ms0-version', '').startswith('equal'):
+        rel = ms0_state(c)
+        if rel == 'equal':
             out['ms0'][c.l] = ('=', c.h['ms0-version'], f'#ktp-l{c.l}', '')
+        elif rel == 'differs':             # replaced below by a check mark if the MS0 version is recorded
+            out['ms0'][c.l] = ('≠', 'known to differ from the push-forward version; not recorded', f'#ktp-l{c.l}', 'tpp-no')
     for c in cells(eid, 'ktp_ms0'):
-        out['ms0'][c.l] = ('✓', 'differs from the push-forward version', f'#ktp-l{c.l}', '')
+        out['ms0'][c.l] = ('✓', 'differs from the push-forward version; recorded', f'#ktp-l{c.l}', '')
     for c in cells(eid, 'ms'):
         key = 'ms-' + (c.locus or 'closure')
         txt = f'≤ z<sup>{c.zmax}</sup>'
@@ -784,7 +841,8 @@ def k_rows(eid):
     marks = k_marks(eid)
     rows = []
     for key, label, anc in (('ktp', 'K-theoretic Tp, push-forward', '#ktp'), ('ms0', 'K-theoretic Tp, MS<sub>0</sub> version', '#ktp'),
-                            ('ms-closure', 'Motivic Segre Tp, closure', '#ms'), ('ms-orbit', 'Motivic Segre Tp, orbit', '#ms')):
+                            ('ms-closure', 'Motivic Segre Tp, closure', '#ms'), ('ms-orbit', 'Motivic Segre Tp, orbit', '#ms'),
+                            ('ms-stratum', 'Motivic Segre Tp, stratum itself', '#ms')):
         if marks[key]:
             rows.append((label, anc, {l: f'<a class="{cls}" href="{a}" title="{attr(tip)}">{txt}</a>' for l, (txt, tip, a, cls) in marks[key].items()}))
     return rows
@@ -792,16 +850,21 @@ def k_rows(eid):
 
 def tb_closure_note(cur, mid):
     """On a contact page: the Thom-Boardman classes in which this singularity is open and dense."""
-    bits = []
-    for tid, e in TBCAT.items():
-        for sc in e.get('same_closure', []) or []:
-            if sc.get('id') == mid:
-                bits.append(f'{elink(cur, tid)} ({esc(sc.get("l", ""))})')
-    if not bits:
-        return ''
-    return (f'<p class="tpp-note">{name_html(mid)} is open and dense in the Thom–Boardman class ' + ', '.join(bits) + ', so the two have the same '
-            'closure there. The classes that depend only on the closure (K-theoretic Thom polynomials, motivic Segre Thom polynomials of '
-            'the closure) are on the page of the Thom–Boardman class.</p>\n\n')
+    out = []
+    for there in (True, False):          # classes of the closure on the page of the Thom-Boardman class / on this page
+        bits = []
+        for tid, e in TBCAT.items():
+            for sc in e.get('same_closure', []) or []:
+                if sc.get('id') == mid and tb_has_closure_data(tid) == there:
+                    bits.append(f'{elink(cur, tid)} ({esc(sc.get("l", ""))})')
+        if not bits:
+            continue
+        out.append(f'<p class="tpp-note">{name_html(mid)} is open and dense in the Thom–Boardman class ' + ', '.join(bits) + ', so the two have the '
+                   'same closure there. The classes that depend only on the closure (K-theoretic Thom polynomials, motivic Segre Thom '
+                   'polynomials of the closure) are '
+                   + ('on the page of the Thom–Boardman class.' if there else
+                      'on this page; the class of the stratum itself is on the page of the Thom–Boardman class.') + '</p>\n\n')
+    return ''.join(out)
 
 # ====================================================================== entity pages: Thom-Boardman classes
 
@@ -820,6 +883,10 @@ def tb_entity_text(tid):
     sc = e.get('same_closure', []) or []
     if sc:
         facts.append(('Open and dense in it', '<br>'.join(f'{elink(cur, x["id"])} <span class="tpp-meta">({esc(x.get("l", ""))})</span>' for x in sc)))
+    if e.get('closure_is'):
+        facts.append(('Closure', f'the closure of {elink(cur, e["closure_is"])} <span class="tpp-meta">(it is open and dense in {name_html(e["closure_is"])})</span>'))
+    if tb_parent(tb_symbol(tid)) and tb_parent(tb_symbol(tid)) != tid:
+        facts.append(('Lies in', elink(cur, tb_parent(tb_symbol(tid)))))
     if facts:
         out.append('<dl class="tpp-facts">' + ''.join(f'<div><dt>{k}</dt><dd>{v}</dd></div>' for k, v in facts) + '</dl>\n\n')
     grid = known_grid(cur, tid)
@@ -935,7 +1002,7 @@ def k_grid(path):
         return max(ls) if ls else -1
     groups = [g for g in ((('ktp', 'ms0'), 'K-theoretic Thom polynomial', lmax('ktp', 'ms0')),
                           (('ms-closure',), 'Motivic Segre Tp, closure', lmax('ms-closure')),
-                          (('ms-orbit',), 'Motivic Segre Tp, orbit', lmax('ms-orbit'))) if g[2] >= 0]
+                          (('ms-orbit', 'ms-stratum'), 'Motivic<br>Segre Tp,<br>locus itself', lmax('ms-orbit', 'ms-stratum'))) if g[2] >= 0]
     ncol = 1 + sum(n + 1 for _, _, n in groups)
     out = ['<div class="tpp-tablewrap"><table class="tpp-grid tpp-kgrid"><thead><tr><th rowspan="2">Singularity</th>'
            + ''.join(f'<th colspan="{n + 1}">{lab}</th>' for _, lab, n in groups) + '</tr><tr>'
@@ -954,13 +1021,13 @@ def k_grid(path):
                     if pf is None and m0 is None:
                         tds.append('<td class="tpp-no">·</td>')
                         continue
-                    txt = (pf[0] if pf else '') + ('' if m0 is None else ('<sup>=</sup>' if m0[0] == '=' else '<sup>≠</sup>'))
+                    txt = (pf[0] if pf else '') + ('' if m0 is None else {'=': '<sup>=</sup>', '✓': '<sup>≠</sup>', '≠': '<sup>(≠)</sup>'}[m0[0]])
                     tip = '; '.join(x for x in ((('push-forward version: ' + pf[1]) if pf else ''),
                                                  ('MS0 version: ' + m0[1]) if m0 else '') if x)
                     cls = 'tpp-no' if pf and pf[0] == '?' else 'tpp-yes'
                     tds.append(f'<td class="{cls}"><a href="{page}#ktp-l{l}" title="{attr(tip)}">{txt}</a></td>')
                 else:
-                    mk = marks[eid][keys[0]].get(l)
+                    mk = next((marks[eid][k][l] for k in keys if l in marks[eid][k]), None)
                     if mk is None:
                         tds.append('<td class="tpp-no">·</td>')
                     else:
@@ -969,8 +1036,10 @@ def k_grid(path):
         out.append(f'<tr><td>{elink(path, eid)}</td>' + ''.join(tds) + '</tr>')
     out.append('</tbody></table></div>\n<p class="tpp-legend">K-theoretic Thom polynomial: ✓ push-forward version recorded; '
                '<sup>=</sup> the MS<sub>0</sub> version equals it; <sup>≠</sup> the MS<sub>0</sub> version differs and is recorded too; '
+               '<sup>(≠)</sup> it differs and is not recorded; no such mark: not determined. '
                '? recorded as not known. Motivic Segre Thom polynomial: z<sup>k</sup> computed up to that order of z, in parentheses if only '
-               'a block of partitions is given. · nothing recorded. Every mark links to the entry.</p>\n')
+               'a block of partitions is given; "locus itself" is the class of the singularity or stratum, not of its closure. '
+               '· nothing recorded. Every mark links to the entry.</p>\n')
     return ''.join(out)
 
 
@@ -1011,7 +1080,7 @@ def ms_table_page(l):
     out = [front(title), f'# {title}\n\n',
            'Motivic Segre Thom polynomials of relative dimension $l=' + str(l) + '$: series in $z$ with coefficients in the Grothendieck '
            'polynomials $G_\\lambda$, each known up to the stated order of $z$. The entry says whether it is the class of the closure or of '
-           f'the singularity locus itself. See [Motivic Segre Thom polynomials]({rel_md(path, "background/motivic.md")}).\n\n',
+           f'the singularity locus (for a Thom–Boardman class: the stratum) itself. See [Motivic Segre Thom polynomials]({rel_md(path, "background/motivic.md")}).\n\n',
            f'<p class="tpp-meta">{len(items)} entries, grouped by codimension.</p>\n\n']
     last = object()
     for eid, c in items:
@@ -1019,7 +1088,7 @@ def ms_table_page(l):
             out.append(f'\n## Codimension {c.codim}\n\n')
             last = c.codim
         loc = c.locus or 'closure'
-        out.append(f'<details class="tpp-cell" id="{eid}-{loc}"><summary><span class="tpp-cell-title">{name_html(eid)}, {loc}</span>'
+        out.append(f'<details class="tpp-cell" id="{eid}-{loc}"><summary><span class="tpp-cell-title">{name_html(eid)}, {LOCUS_TEXT[loc]}</span>'
                    f'<span class="tpp-meta">{ms_meta(c).split(" · ", 1)[1]}</span>{status_badges(c)}'
                    f'<a class="tpp-goto" href="{rel_url(path, page_of(eid))}#ms-{loc}-l{l}">page</a>{file_link(path, c)}</summary>{ms_body(path, c)}</details>\n')
     PAGES[path] = ''.join(out)
@@ -1129,13 +1198,16 @@ def tb_page():
     path = 'singularities/thom-boardman.md'
     out = [front('Thom–Boardman classes'), '# Thom–Boardman classes\n\n',
            'Thom–Boardman singularities $\\Sigma^I$ are indexed by integer sequences $I$. A class that has data on the portal gets its own page, '
-           'like the contact singularities.\n\n']
+           'like the contact singularities. Symbols are written compactly: $\\Sigma^{21}$ stands for $\\Sigma^{2,1}$.\n\n']
     if TB_IDS:
         out.append('## Classes with their own page\n\n<div class="tpp-tablewrap"><table class="tpp-plain"><thead><tr><th>Class</th><th>Definition</th>'
                    '<th>Codimension</th><th>Open and dense in it</th><th>Data files</th></tr></thead><tbody>')
         for tid in TB_IDS:
             e = TBCAT[tid]
             sc = ', '.join(f'{elink(path, x["id"])} ({esc(x.get("l", ""))})' for x in e.get('same_closure', []) or [])
+            if e.get('closure_is'):
+                sc = f'<span class="tpp-meta">it is open and dense in {elink(path, e["closure_is"])}</span>'
+
             out.append(f'<tr><td>{elink(path, tid)}</td><td>{esc(e.get("definition", ""))}</td><td>{M(e["codim"]) if e.get("codim") else ""}</td>'
                        f'<td>{sc}</td><td>{len(CELLS.get(tid, []))}</td></tr>')
         out.append('</tbody></table></div>\n\n')
@@ -1166,8 +1238,8 @@ def tb_page():
         note = ''
         if fine:
             note = ('<br><span class="tpp-meta">Finer symbols, as given in the old list (to be revisited): '
-                    + '; '.join(f'{tb_sym_html(k)} for ' + ', '.join(name_html(m) for m in v) for k, v in fine.items()) + '.</span>')
-        out.append(f'<tr><td>{tb_sym_html(sym)}</td><td>{members}{note}</td></tr>')
+                    + '; '.join(f'{tb_sym_link(path, k)} for ' + ', '.join(name_html(m) for m in v) for k, v in fine.items()) + '.</span>')
+        out.append(f'<tr><td>{tb_sym_link(path, sym)}</td><td>{members}{note}</td></tr>')
     if missing:
         out.append('<tr><th colspan="2" class="tpp-sub">Symbol not recorded</th></tr><tr><td></td><td>' + ', '.join(elink(path, m) for m in missing) + '</td></tr>')
     out.append('</tbody></table></div>\n')

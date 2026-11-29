@@ -1,4 +1,4 @@
-"""Convert the K-theory data set of 2026-11-25 into the portal's data files.
+"""Convert the K-theory data set (2026-11-25; version 1.2 of 2026-11-28 or later) into the portal's data files.
 
     python scripts/import_ktp_dataset.py PATH_TO_THE_DATA_SET
 
@@ -7,13 +7,23 @@ this repository; only the data files written here are.  Rerun this script when t
 a newer one.  It writes
 
   ktp_l<N>.txt          K-theoretic Thom polynomial, push-forward version      (family KTp of the data set)
-  ktp_ms0_l<N>.txt      K-theoretic Thom polynomial, MS0 version, where it     (family mstp0)
-                        differs from the push-forward version
+  ktp_ms0_l<N>.txt      K-theoretic Thom polynomial, MS0 version, where the    (family mstp0)
+                        data set has a table of it
   ms_closure_l<N>.txt   motivic Segre Thom polynomial of the closure, a series (families ms and ms-block;
                         in z                                                    ms-block files are marked partial)
+  ms_stratum_l<N>.txt   motivic Segre Thom polynomial of a Thom-Boardman       (family ms-open)
+                        stratum itself (a locally closed set, not a closure)
 
-into data/contact/<ID>/ for contact singularities and into data/thom-boardman/Sigma<r>/ for the Thom-Boardman
-classes Sigma^r.  The family aux of the data set is not a Thom polynomial and is not imported.
+into data/contact/<ID>/ for contact singularities and into data/thom-boardman/<ID>/ for Thom-Boardman classes
+(Sigma1 ... Sigma4, Sigma20, Sigma21, Sigma22).  The family aux of the data set is not a Thom polynomial and is
+not imported.
+
+Push-forward version and MS0 version.  The data set says for every push-forward table how the MS0 version relates
+to it: equal, different, or not determined.  This goes into the header line "ms0-version" of ktp_l<N>.txt.  A
+missing ktp_ms0 file does NOT mean that the two versions are equal.
+
+Closure and stratum.  A class of a stratum is never written into a closure file: the script stops if the data
+set's description of the locus does not match the family of the table.
 
 What a data file says about itself:
   source             the credit line (rule set by R. Rimanyi on 2026-11-25, see SOURCE_* below)
@@ -21,6 +31,7 @@ What a data file says about itself:
   expansion-status   THM / VER
   completeness       which coefficients the file claims to list
   dataset            the table of the data set the file was made from
+  caution            a limitation of the table that a user has to know
 Working notes of the data set (which generating function, which checks were run, internal references) are
 deliberately left out of the data files.
 
@@ -37,7 +48,7 @@ sys.path.insert(0, HERE)
 from tpplib import read_datafile, write_datafile, maple_name, parse_g, parse_ms, g_expr, ms_expr  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
-DS_DATE = '2026-11-25'
+DS_FIRST = '2026-11-25'           # date of the first version of the data set
 
 # ---------------------------------------------------------------- credit lines
 SOURCE_FR = 'L. M. Fehér, R. Rimányi: K theory Thom polynomials, in preparation, 2026'
@@ -55,6 +66,51 @@ def target(name):
     """(entity type, entity id) on the portal for a singularity name of the data set."""
     base = name[:-3] if name.endswith('bar') else name
     return ('thom-boardman', base) if base.startswith('Sigma') else ('contact', base)
+
+
+def dataset_label(index):
+    """'data set of 2026-11-25, version 1.2 of 2026-11-28'"""
+    ver = index.get('schema', '').rsplit('/', 1)[-1]
+    gen = index.get('generated', DS_FIRST)
+    return f'data set of {DS_FIRST}' + (f', version {ver} of {gen}' if gen != DS_FIRST else '')
+
+
+def check_locus(e):
+    """A class of a stratum must not be filed as the class of a closure, nor the other way round."""
+    loc = e.get('locus', '')
+    if e['family'] == 'ms-open':
+        ok = 'NOT a closure' in loc and e.get('class_key', '').endswith('open')
+    else:
+        ok = loc.startswith('closure of ') and not e.get('class_key', '').endswith('open')
+    if not ok:
+        raise SystemExit(f"{e['id']}: family {e['family']} but locus is described as {loc!r}; resolve by hand")
+
+
+def ms0_relation(e):
+    """Header line ms0-version of a push-forward file: how the MS0 version relates to it (data set, field mstp0)."""
+    m = e.get('mstp0')
+    if not m:
+        raise SystemExit(f"{e['id']}: the data set does not say how the MS0 version relates to this table "
+                         "(field mstp0, data set version 1.1 or later is needed)")
+    rel, tag = m['relation'], m.get('tag')
+    if rel == 'equal' and tag == 'THM' and m.get('evidence', '').startswith('the closure is a determinantal variety'):
+        return 'equal to this push-forward version (proved: the closure is a determinantal variety, which has rational singularities)'
+    if rel == 'equal' and tag == 'VER':
+        return 'equal to this push-forward version (verified numerically, not proved)'
+    if rel == 'differs' and m.get('mstp0_table'):
+        return f"differs from this push-forward version; it is in the file ktp_ms0_l{e['l']}.txt"
+    if rel == 'differs':
+        return 'differs from this push-forward version; it is not recorded (details in the paper in preparation)'
+    if rel == 'not_determined' and not m.get('mstp0_table'):
+        return 'not determined (it is not known whether it is equal to this push-forward version)'
+    raise SystemExit(f"{e['id']}: unknown relation to the MS0 version {rel!r}/{tag!r}; add it to ms0_relation()")
+
+
+# A limitation of a table that the data set states in its README and not in its index.
+CAUTION = {
+    ('mstp0', 'A3'): ('confirmed by an independent computation only where the derivative has corank at most 2. Whether there are '
+                      'further terms coming from corank 3 (as there are for B51 and I33 at l=0) is not known.'),
+}
 
 
 def formula_status(e):
@@ -175,20 +231,14 @@ def main():
             tables[e['file']] = {t['id']: t for t in json.load(open(os.path.join(ds, e['file']), encoding='utf-8'))['tables']}
         return tables[e['file']][e['id']]
 
-    ms0_equal = {}
-    for r in index['mstp0_equals_KTp']:
-        if r['singularity'] == 'A2bar':
-            lo, hi = r['l_range']
-            for l in range(lo, hi + 1):
-                ms0_equal[('A2', l)] = f'equal to this push-forward version (verified numerically for l = {lo}..{hi})'
-        else:
-            ms0_equal['Sigma'] = 'equal to this push-forward version (proved: determinantal varieties have rational singularities)'
+    ds_label = dataset_label(index)
     written, skipped = [], []
     for e in index['entries']:
         fam, l = e['family'], e['l']
         if fam == 'aux':
             skipped.append(e['id'])
             continue
+        check_locus(e)
         etype, eid = target(e['singularity'])
         folder = os.path.join(ROOT, 'data', etype, eid)
         t = table(e)
@@ -196,8 +246,10 @@ def main():
         if fam in ('KTp', 'mstp0'):
             tab = {tuple(lam): c for lam, c in t['terms']}
             st = e                     # the record whose status is quoted
-            sigma_alias = next((a for a in e['aliases'] if a.startswith('Sigma')), None) if etype == 'contact' else None
-            if sigma_alias:            # the same locus as Sigma^r at this l: quote the status of the Sigma^r table
+            # the same locus as a class Sigma^r that has its own table at this l (A1, I22 at l=0, C41 at l=2): quote the
+            # status of the Sigma^r table.  (Sigma21 is an alias too, of B51 and B4, but has no table of its own.)
+            sigma_alias = next((a for a in e['aliases'] if a.startswith('Sigma') and f"{fam}/{a}/l{l}" in by_id), None) if etype == 'contact' else None
+            if sigma_alias:
                 st = by_id[f'KTp/{sigma_alias}/l{l}']
                 assert {tuple(lam): c for lam, c in table(st)['terms']} == tab, e['id']
             if fam == 'KTp':
@@ -209,15 +261,13 @@ def main():
                 title = f'K-theoretic Thom polynomial of {eid}, MS0 version, relative dimension l={l}'
                 version = ('MS0 (the class mC_0 of the closure; the z^0 coefficient of the motivic Segre Thom polynomial '
                            'of the closure). Differs from the push-forward version for this singularity')
+                if not by_id[e['ktp_table']]['mstp0'].get('mstp0_table') == e['id'] or not e.get('differs_from_KTp'):
+                    raise SystemExit(f"{e['id']}: the push-forward table does not point back to this MS0 table; resolve by hand")
             path = os.path.join(folder, fname)
             h = {'title': title, 'entity': eid, 'kind': kind, 'l': l, 'codimension': e['codim'], 'locus': 'closure',
                  'version': version, 'terms': e['nterms'], 'degrees': f"{e['degree_min']}..{e['degree_max']}", 'variables': VARS_G}
             if fam == 'KTp':
-                eq = ms0_equal.get((eid, l)) or (ms0_equal['Sigma'] if (etype == 'thom-boardman' or sigma_alias) else None)
-                if eid == 'A1':
-                    eq = 'equal to this push-forward version (the closure of A1 is the closure of Sigma^1)'
-                if eq:
-                    h['ms0-version'] = eq
+                h['ms0-version'] = ms0_relation(e)
                 if e['aliases']:
                     h['same-closure-as'] = ', '.join(e['aliases']) + ' (at this l)'
             h['formula-status'] = formula_status(st)
@@ -226,35 +276,48 @@ def main():
             h['source'] = source_for(e, etype, eid, sigma_alias)
             if fam == 'KTp':
                 h.update(old_portal_info(path, tab))
-            h['dataset'] = f"data set of {DS_DATE}, table {e['id']}"
+            h['dataset'] = f"{ds_label}, table {e['id']}"
+            if (fam, eid) in CAUTION:
+                h['caution'] = CAUTION[(fam, eid)]
             h['convention'] = CONVENTION
             write_datafile(path, h, [(name, g_expr(tab), False)])
             assert parse_g(read_datafile(path)[1][0][1]) == tab, path
-        else:                                   # ms, ms-block: series in z
+        elif fam in ('ms', 'ms-block', 'ms-open'):   # series in z
             tab = {tuple(lam): cs for lam, cs in t['terms']}
             K = e['z_max']
             partial = fam == 'ms-block'
-            fname, name = f'ms_closure_l{l}.txt', f'MS_{mn}_l{l}_closure_grothendieck'
+            stratum = fam == 'ms-open'           # the class of the locally closed stratum itself, not of its closure
+            if stratum and etype != 'thom-boardman':
+                raise SystemExit(f"{e['id']}: a class of a locus that is not a closure, for a contact singularity; "
+                                 "decide where it goes (ms_orbit_l<N>.txt) and add it here")
+            locus = 'stratum' if stratum else 'closure'
+            fname, name = f'ms_{locus}_l{l}.txt', f'MS_{mn}_l{l}_{locus}_grothendieck'
             path = os.path.join(folder, fname)
-            h = {'title': f'Motivic Segre Thom polynomial of the closure of {eid}, relative dimension l={l}'
-                          + (f" (partial: only the partitions with {e['block']})" if partial else ''),
-                 'entity': eid, 'kind': 'ms', 'l': l, 'codimension': e['codim'], 'locus': 'closure',
+            h = {'title': (f'Motivic Segre Thom polynomial of the stratum {eid} itself (not of its closure), relative dimension l={l}' if stratum
+                           else f'Motivic Segre Thom polynomial of the closure of {eid}, relative dimension l={l}'
+                           + (f" (partial: only the partitions with {e['block']})" if partial else '')),
+                 'entity': eid, 'kind': 'ms', 'l': l, 'codimension': e['codim'], 'locus': locus,
                  'computed-up-to-z-order': K}
+            if stratum and e.get('closure_class_key'):
+                ck = e['closure_class_key']
+                h['closure'] = (f'the closure of this stratum is the closure of {ck} at this l; the classes of the closure are in the files of {ck}')
             if partial:
                 h['partial'] = f"only the partitions with {e['block']}"
             h['terms'] = e['nterms']
             h['nonzero-per-z-order'] = ', '.join(map(str, e['nonzero_per_order']))
             h['top-degree-per-z-order'] = ', '.join(map(str, e['top_degree_per_order']))
-            h['variables'] = ('z = the parameter of the motivic class (y = -z/(1+z)); the coefficient of z^0 is the MS0 version of '
-                              'the K-theoretic Thom polynomial; ' + VARS_G)
+            h['variables'] = ('z = the parameter of the motivic class (y = -z/(1+z)); '
+                              + ('' if stratum else 'the coefficient of z^0 is the MS0 version of the K-theoretic Thom polynomial; ') + VARS_G)
             h['formula-status'] = formula_status(e)
             h['expansion-status'] = expansion_status(e)
             h['completeness'] = completeness(e)
             h['source'] = source_for(e, etype, eid, None)
-            h['dataset'] = f"data set of {DS_DATE}, table {e['id']}"
+            h['dataset'] = f"{ds_label}, table {e['id']}"
             h['convention'] = CONVENTION
             write_datafile(path, h, [(name, ms_expr(tab, K), False)])
             assert parse_ms(read_datafile(path)[1][0][1], K) == {lam: cs for lam, cs in tab.items() if any(cs)}, path
+        else:
+            raise SystemExit(f"{e['id']}: unknown family {fam}; decide how the portal shows it and add it to this script")
         written.append(os.path.relpath(path, ROOT).replace(os.sep, '/'))
 
     # old-portal files that the data set does not replace: same content, new syntax

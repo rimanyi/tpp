@@ -35,16 +35,21 @@ Infinitely many partitions occur, but only finitely many at each order of $z$; e
 a stated order of $z$.
 
 The same class can be taken for the singularity locus $\eta$ itself instead of its closure; see
-[Orbit and closure](conventions.md#orbit-and-closure). The data files say which of the two they contain.
+[Orbit and closure](conventions.md#orbit-and-closure). The data files say which of the two they contain. For the
+Thom–Boardman classes $\Sigma^{20}$, $\Sigma^{21}$, $\Sigma^{22}$ the portal holds the class of the stratum itself; these
+classes add up: for $l=0$,
+$\mathrm{ms}(\Sigma^{20})+\mathrm{ms}(\Sigma^{21})+\mathrm{ms}(\Sigma^{22})=\mathrm{ms}(\overline{\Sigma^2})-\mathrm{ms}(\overline{\Sigma^3})$.
 
 ## Relation to the other classes
 
 * The coefficient of $z^0$ of $\mathrm{ms}_l(\overline\eta)$ is the **MS<sub>0</sub> version** of the K-theoretic Thom
   polynomial (the class of $mC_0$ of the closure). It is a finite sum.
-* The MS<sub>0</sub> version equals the **push-forward version** when the closure has mild singularities. Among the
-  singularities on the portal this holds for $A_1$, $A_2$ and the Thom–Boardman classes $\Sigma^r$, and it fails for
-  $A_3$ and $I_{2,3}$: for example the coefficient of $G_{2,2}$ is $-4$ in the push-forward version of $A_3$ at $l=0$
-  and $-5$ in the MS<sub>0</sub> version.
+* The MS<sub>0</sub> version equals the **push-forward version** when the closure has mild singularities, and differs
+  from it in general. Among the singularities on the portal they are equal for $A_1$ and the Thom–Boardman classes
+  $\Sigma^r$ (proved) and for $A_2$ (verified numerically), and they differ for example for $A_3$, $I_{2,3}$, $I_{3,3}$
+  and $B_{5,1}$ at $l=0$: the coefficient of $G_{2,2}$ is $-4$ in the push-forward version of $A_3$ at $l=0$ and $-5$
+  in the MS<sub>0</sub> version. For many entries it is not determined whether the two are equal. Each push-forward
+  entry says which case holds; see [K-theoretic Thom polynomials](k-theory.md#on-the-portal).
 * The lowest-degree part of either version, with $G_\lambda$ replaced by $s_\lambda$, is the Thom polynomial.
 * The coefficients of $z^{\lvert\lambda\rvert}$ in $c_\lambda(z)$, with $G_\lambda$ replaced by $s_\lambda$, give the
   SSM class of the closure. This was compared with the SSM-Thom polynomials of the portal (which are classes of the

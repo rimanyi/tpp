@@ -1,9 +1,12 @@
 # Catalog of Thom-Boardman classes that have their own page on the portal.
 # One entry per class; data files go to data/thom-boardman/<id>/.
-# Fields: id (Sigma + the Boardman symbol, parts joined by '-': Sigma2, Sigma2-1), definition, codim (as a function of l),
-#   l_range, same_closure (contact singularities that are open and dense in the class for the stated l, so that they
-#   have the same closure and the same closure-type classes), notes.
-# Started on 2026-11-25 with the classes Sigma^r of the K-theory data set; edit freely.
+# Fields: id (Sigma + the Boardman symbol written compactly, as on the portal: Sigma2, Sigma21 for Sigma^{2,1}),
+#   definition, codim (as a function of l), l_range,
+#   same_closure (contact singularities that are open and dense in the class for the stated l, so that they have the
+#     same closure and the same closure-type classes),
+#   closure_is (another Thom-Boardman class with the same closure: this class is open and dense in it), notes.
+# Started on 2026-11-25 with the classes Sigma^r of the K-theory data set; Sigma20, Sigma21, Sigma22 added on
+# 2026-11-28 (classes of the strata themselves).  Edit freely.
 
 - id: Sigma1
   definition: the points where the derivative has corank 1 (a kernel of dimension 1)
@@ -18,6 +21,22 @@
   same_closure:
   - {id: I22, l: 'l = 0'}
   - {id: III22, l: 'l ≥ 1'}
+- id: Sigma20
+  definition: the points where the derivative has corank 2 and the second intrinsic derivative has no kernel
+  codim: 2l+4
+  l_range: l=0,1,2,...
+  closure_is: Sigma2
+- id: Sigma21
+  definition: the points where the derivative has corank 2 and the second intrinsic derivative has a kernel of dimension 1
+  codim: 4l+7
+  l_range: l=0,1,2,...
+  same_closure:
+  - {id: B51, l: 'l = 0'}
+  - {id: B4, l: 'l ≥ 1'}
+- id: Sigma22
+  definition: the points where the derivative has corank 2 and the second intrinsic derivative has a kernel of dimension 2
+  codim: 5l+10
+  l_range: l=0,1,2,...
 - id: Sigma3
   definition: the points where the derivative has corank 3 (a kernel of dimension 3)
   codim: 3l+9

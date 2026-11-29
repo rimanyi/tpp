@@ -1,0 +1,27 @@
+# title: K-theoretic Thom polynomial of I33, MS0 version, relative dimension l=0
+# entity: I33
+# kind: ktp_ms0
+# l: 0
+# codimension: 6
+# locus: closure
+# version: MS0 (the class mC_0 of the closure; the z^0 coefficient of the motivic Segre Thom polynomial of the closure). Differs from the push-forward version for this singularity
+# terms: 34
+# degrees: 6..13
+# variables: gr[[lambda]] = double stable Grothendieck polynomial G_lambda, in the convention of Rimanyi-Szenes (see the Conventions page); gr[[]] = 1
+# formula-status: ARG (argued, not proved) -- details in the paper in preparation
+# expansion-status: VER (computed and verified numerically) -- compared with the formula at random points
+# completeness: finite expansion; every nonzero coefficient is listed, among all partitions with l-Durfee size d_l(lambda) <= 6
+# source: L. M. Fehér, R. Rimányi: K theory Thom polynomials, in preparation, 2026
+# dataset: data set of 2026-11-25, version 1.2 of 2026-11-28, table mstp0/I33bar/l0
+# convention: TPP 2026-K
+# Read into Maple with:  read "ktp_ms0_l0.txt":
+KTpMS0_I33_l0_grothendieck :=
+gr[[2,2,1,1]] +3*gr[[3,2,1]] +6*gr[[3,3]] +2*gr[[4,2]]
+-3*gr[[3,2,1,1]] -9*gr[[3,3,1]] -5*gr[[4,2,1]] -10*gr[[4,3]] -gr[[5,2]]
++3*gr[[3,3,1,1]] +3*gr[[4,2,1,1]] +15*gr[[4,3,1]] +2*gr[[4,4]] +2*gr[[5,2,1]] +4*gr[[5,3]]
++gr[[3,3,3]] -5*gr[[4,3,1,1]] -3*gr[[4,4,1]] -gr[[5,2,1,1]] -6*gr[[5,3,1]] -2*gr[[5,4]]
+-gr[[3,3,3,1]] -2*gr[[4,3,3]] +gr[[4,4,1,1]] +2*gr[[5,3,1,1]] +3*gr[[5,4,1]]
++2*gr[[4,3,3,1]] +gr[[4,4,3]] +gr[[5,3,3]] -gr[[5,4,1,1]]
+-gr[[4,4,3,1]] -gr[[5,3,3,1]] -gr[[5,4,3]]
++gr[[5,4,3,1]]
+:

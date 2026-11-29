@@ -12,7 +12,8 @@
 # expansion-status: VER (computed and verified numerically) -- compared with the formula at random points
 # completeness: finite expansion; every nonzero coefficient is listed
 # source: L. M. Fehér, R. Rimányi: K theory Thom polynomials, in preparation, 2026
-# dataset: data set of 2026-11-25, table mstp0/A3bar/l1
+# dataset: data set of 2026-11-25, version 1.2 of 2026-11-28, table mstp0/A3bar/l1
+# caution: confirmed by an independent computation only where the derivative has corank at most 2. Whether there are further terms coming from corank 3 (as there are for B51 and I33 at l=0) is not known.
 # convention: TPP 2026-K
 # Read into Maple with:  read "ktp_ms0_l1.txt":
 KTpMS0_A3_l1_grothendieck :=
